@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
+    <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
     <title>Pixel Physics Survival</title>
     <style>
         body, html { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #888; }
@@ -11,11 +11,11 @@
             color: #000; font-family: 'Courier New', Courier, monospace;
             font-size: 28px; font-weight: bold; pointer-events: none;
         }
-    </style>
+    body,html,canvas{touch-action:none;overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;}canvas{max-width:100vw;max-height:100dvh;}#joystick{position:fixed;left:24px;bottom:32px;width:132px;height:132px;border-radius:50%;background:rgba(255,255,255,0.22);border:2px solid rgba(0,0,0,0.35);touch-action:none;z-index:10;}#joystickKnob{position:absolute;left:50%;top:50%;width:56px;height:56px;margin:-28px 0 0 -28px;border-radius:50%;background:rgba(0,0,0,0.35);border:2px solid rgba(255,255,255,0.55);pointer-events:none;}</style>
 </head>
 <body>
     <div id="ui">SCORE: <span id="score">0</span></div>
-    <canvas id="gameCanvas"></canvas>
+    <canvas id="gameCanvas"></canvas><div id="joystick" aria-label="Move joystick"><div id="joystickKnob"></div></div>
 
 <script>
 const canvas = document.getElementById('gameCanvas');
@@ -24,7 +24,7 @@ const scoreElement = document.getElementById('score');
 
 let width, height, score = 0, gameOver = false;
 const keys = {};
-let obstacles = [];
+let obstacles = []; const joy={x:0,y:0}; const joystick=document.getElementById('joystick'); const joystickKnob=document.getElementById('joystickKnob'); let joyTouchId=null; function updateJoystick(t){const r=joystick.getBoundingClientRect(); let dx=t.clientX-(r.left+r.width/2); let dy=t.clientY-(r.top+r.height/2); const max=r.width/2-10; const len=Math.hypot(dx,dy); if(len>max){dx=dx/len*max; dy=dy/len*max;} joy.x=dx/max; joy.y=dy/max; joystickKnob.style.transform='translate('+dx+'px,'+dy+'px)';} function resetJoystick(){joy.x=0; joy.y=0; joyTouchId=null; joystickKnob.style.transform='';} joystick.addEventListener('touchstart',e=>{e.preventDefault(); if(joyTouchId===null){joyTouchId=e.changedTouches[0].identifier; updateJoystick(e.changedTouches[0]);}},{passive:false}); joystick.addEventListener('touchmove',e=>{e.preventDefault(); for(const t of e.changedTouches) if(t.identifier===joyTouchId) updateJoystick(t);},{passive:false}); const endJoystick=e=>{e.preventDefault(); for(const t of e.changedTouches) if(t.identifier===joyTouchId) resetJoystick();}; joystick.addEventListener('touchend',endJoystick,{passive:false}); joystick.addEventListener('touchcancel',endJoystick,{passive:false}); canvas.addEventListener('touchstart',e=>e.preventDefault(),{passive:false}); canvas.addEventListener('touchmove',e=>e.preventDefault(),{passive:false});
 
 const player = {
     x: 0, y: 0, w: 45, h: 60, speed: 7, 
@@ -215,7 +215,7 @@ function loop() {
     if (keys['KeyA'] || keys['ArrowLeft']) { player.x -= player.speed; player.dir = 'left'; }
     if (keys['KeyD'] || keys['ArrowRight']) { player.x += player.speed; player.dir = 'right'; }
     if (keys['KeyW'] || keys['ArrowUp']) { player.y -= player.speed; player.dir = 'up'; }
-    if (keys['KeyS'] || keys['ArrowDown']) { player.y += player.speed; player.dir = 'down'; }
+    if (keys['KeyS'] || keys['ArrowDown']) { player.y += player.speed; player.dir = 'down'; } if (joy.x || joy.y) { player.x += joy.x * player.speed; player.y += joy.y * player.speed; if (Math.abs(joy.x) > Math.abs(joy.y)) player.dir = joy.x > 0 ? 'right' : 'left'; else player.dir = joy.y > 0 ? 'down' : 'up'; }
 
     drawPixelMan(ctx, player);
 
